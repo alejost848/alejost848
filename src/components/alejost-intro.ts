@@ -21,11 +21,22 @@ const LOGO_RIGHT_EYE_PATH =
 // Original SVG coordinates are in a 24x24 box
 const LOGO_BOX_SIZE = 24;
 const DISPLAY_SIZE = 96; // resting size in pixels
+// Optical center of the avatar silhouette (balances top hair edge y≈2.17 against bottom chin y≈22.92)
+const OPTICAL_CX = 12.02;
+const OPTICAL_CY = 12.55;
 
 function getTransform(scale: number, W: number, H: number): string {
   const tx = W / 2 - (LOGO_BOX_SIZE * scale) / 2;
   const ty = H / 2 - (LOGO_BOX_SIZE * scale) / 2;
   return `translate(${tx} ${ty}) scale(${scale})`;
+}
+
+function getInnerHoleTransform(innerScale: number, outerScale: number, W: number, H: number): string {
+  const anchorX = W / 2 + (OPTICAL_CX - LOGO_BOX_SIZE / 2) * outerScale;
+  const anchorY = H / 2 + (OPTICAL_CY - LOGO_BOX_SIZE / 2) * outerScale;
+  const tx = anchorX - OPTICAL_CX * innerScale;
+  const ty = anchorY - OPTICAL_CY * innerScale;
+  return `translate(${tx} ${ty}) scale(${innerScale})`;
 }
 
 // Easing functions
@@ -112,7 +123,7 @@ export class AlejostIntro extends LitElement {
     const endScale = (Math.hypot(W, H) / LOGO_BOX_SIZE) * 7.5;
 
     const startTransform = getTransform(startScale, W, H);
-    const closedHoleTransform = getTransform(0, W, H);
+    const closedHoleTransform = getInnerHoleTransform(0, restingScale, W, H);
     maskHole.setAttribute('transform', startTransform);
     logoColorGroup.setAttribute('transform', startTransform);
     logoMaskHole.setAttribute('transform', closedHoleTransform);
@@ -158,7 +169,7 @@ export class AlejostIntro extends LitElement {
         logoColorGroup.setAttribute('transform', transform);
 
         const innerScale = endScale * t;
-        logoMaskHole.setAttribute('transform', getTransform(innerScale, W, H));
+        logoMaskHole.setAttribute('transform', getInnerHoleTransform(innerScale, s, W, H));
       }
 
       if (elapsed < TOTAL_DURATION) {
