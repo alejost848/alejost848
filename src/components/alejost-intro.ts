@@ -21,9 +21,6 @@ const LOGO_RIGHT_EYE_PATH =
 // Original SVG coordinates are in a 24x24 box
 const LOGO_BOX_SIZE = 24;
 const DISPLAY_SIZE = 96; // resting size in pixels
-// Optical center of the avatar silhouette (balances top hair edge y≈2.17 against bottom chin y≈22.92)
-const OPTICAL_CX = 12.02;
-const OPTICAL_CY = 12.55;
 
 function getTransform(scale: number, W: number, H: number): string {
   const tx = W / 2 - (LOGO_BOX_SIZE * scale) / 2;
@@ -31,17 +28,13 @@ function getTransform(scale: number, W: number, H: number): string {
   return `translate(${tx} ${ty}) scale(${scale})`;
 }
 
-function getInnerHoleTransform(innerScale: number, outerScale: number, W: number, H: number): string {
-  const anchorX = W / 2 + (OPTICAL_CX - LOGO_BOX_SIZE / 2) * outerScale;
-  const anchorY = H / 2 + (OPTICAL_CY - LOGO_BOX_SIZE / 2) * outerScale;
-  const tx = anchorX - OPTICAL_CX * innerScale;
-  const ty = anchorY - OPTICAL_CY * innerScale;
-  return `translate(${tx} ${ty}) scale(${innerScale})`;
-}
-
 // Easing functions
 function easeOutQuad(t: number): number {
   return 1 - (1 - t) * (1 - t);
+}
+
+function easeInCubic(t: number): number {
+  return t * t * t;
 }
 
 function easeInQuart(t: number): number {
@@ -91,11 +84,9 @@ export class AlejostIntro extends LitElement {
     const bgRect = this.renderRoot.querySelector('#intro-bg') as SVGRectElement | null;
     const maskCover = this.renderRoot.querySelector('#mask-cover') as SVGRectElement | null;
     const maskHole = this.renderRoot.querySelector('#mask-hole') as SVGPathElement | null;
-    const logoMaskCover = this.renderRoot.querySelector('#logo-mask-cover') as SVGRectElement | null;
-    const logoMaskHole = this.renderRoot.querySelector('#logo-mask-hole') as SVGPathElement | null;
     const logoColorGroup = this.renderRoot.querySelector('#intro-logo-color-group') as SVGGElement | null;
 
-    if (!svgEl || !bgRect || !maskCover || !maskHole || !logoMaskCover || !logoMaskHole || !logoColorGroup) {
+    if (!svgEl || !bgRect || !maskCover || !maskHole || !logoColorGroup) {
       this.finish();
       return;
     }
@@ -112,8 +103,6 @@ export class AlejostIntro extends LitElement {
 
     maskCover.setAttribute('width', String(W));
     maskCover.setAttribute('height', String(H));
-    logoMaskCover.setAttribute('width', String(W));
-    logoMaskCover.setAttribute('height', String(H));
 
     const bgColor = this.theme === 'light' ? '#e5e5e5' : '#111111';
     bgRect.setAttribute('fill', bgColor);
@@ -123,18 +112,18 @@ export class AlejostIntro extends LitElement {
     const endScale = (Math.hypot(W, H) / LOGO_BOX_SIZE) * 7.5;
 
     const startTransform = getTransform(startScale, W, H);
-    const closedHoleTransform = getInnerHoleTransform(0, restingScale, W, H);
     maskHole.setAttribute('transform', startTransform);
     logoColorGroup.setAttribute('transform', startTransform);
-    logoMaskHole.setAttribute('transform', closedHoleTransform);
 
     // Timeline durations in ms:
     // Phase 1 (0 - 550ms): Scale down smoothly from startScale to restingScale (easeOutQuad)
     // Phase 2 (550 - 800ms): Settle pause at resting size (250ms)
     // Phase 3 (800 - 1700ms): Smoothly expand mask & logo from restingScale to endScale (easeInQuart)
-    //   Inner logo mask hole expands from 0 to endScale (easeInQuart) so the SVG shape itself reveals the page
+    //   Fade out logoColorGroup from 950ms to 1300ms (easeInCubic)
     const PHASE1_END = 550;
     const PHASE2_END = 800;
+    const FADE_START = 950;
+    const FADE_END = 1300;
     const TOTAL_DURATION = 1700;
 
     let startTime: number | null = null;
@@ -168,8 +157,10 @@ export class AlejostIntro extends LitElement {
         maskHole.setAttribute('transform', transform);
         logoColorGroup.setAttribute('transform', transform);
 
-        const innerScale = endScale * t;
-        logoMaskHole.setAttribute('transform', getInnerHoleTransform(innerScale, s, W, H));
+        if (elapsed >= FADE_START) {
+          const fadeT = easeInCubic(Math.min((elapsed - FADE_START) / (FADE_END - FADE_START), 1));
+          logoColorGroup.setAttribute('opacity', String(Math.max(0, 1 - fadeT)));
+        }
       }
 
       if (elapsed < TOTAL_DURATION) {
@@ -197,28 +188,21 @@ export class AlejostIntro extends LitElement {
             <rect id="mask-cover" fill="white" x="0" y="0"></rect>
             <path id="mask-hole" fill="black" d="${LOGO_OUTER_PATH}"></path>
           </mask>
-          <!-- Inner mask hole that opens up through the solid colored logo -->
-          <mask id="logo-inner-mask" maskUnits="userSpaceOnUse">
-            <rect id="logo-mask-cover" fill="white" x="0" y="0"></rect>
-            <path id="logo-mask-hole" fill="black" d="${LOGO_OUTER_PATH}"></path>
-          </mask>
         </defs>
 
         <!-- Solid background with mask hole through which the underlying website is revealed -->
         <rect id="intro-bg" width="100%" height="100%" mask="url(#intro-mask)"></rect>
 
-        <!-- Full color avatar logo, revealed open by its inner SVG mask -->
-        <g mask="url(#logo-inner-mask)">
-          <g id="intro-logo-color-group">
+        <!-- Full color avatar logo -->
+        <g id="intro-logo-color-group" opacity="1">
           <!-- Hair (#f0b003) -->
           <path fill="#f0b003" d="${LOGO_HAIR_PATH}"></path>
           <!-- Face (#fec38f) -->
           <path fill="#fec38f" d="${LOGO_FACE_PATH}"></path>
           <!-- Left Eye (#352419) -->
           <path fill="#352419" d="${LOGO_LEFT_EYE_PATH}"></path>
-            <!-- Right Eye (#352419) -->
-            <path fill="#352419" d="${LOGO_RIGHT_EYE_PATH}"></path>
-          </g>
+          <!-- Right Eye (#352419) -->
+          <path fill="#352419" d="${LOGO_RIGHT_EYE_PATH}"></path>
         </g>
       </svg>
     `;
