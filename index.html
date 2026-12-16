@@ -105,12 +105,12 @@
       *, *::before, *::after {
         box-sizing: border-box;
       }
-      html {
-        scrollbar-gutter: stable;
-      }
       html.intro-locking,
       html.intro-locking body {
         overflow-y: hidden;
+      }
+      html.intro-locking body {
+        padding-right: var(--intro-sbw, 0px);
       }
       body {
         margin: 0;
@@ -139,13 +139,15 @@
         animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
       }
     </style>
+  </head>
+  <body>
     <script>
       if (location.pathname === '/' || location.pathname === '') {
+        var sbw = window.innerWidth - document.documentElement.clientWidth;
+        if (sbw > 0) document.documentElement.style.setProperty('--intro-sbw', sbw + 'px');
         document.documentElement.classList.add('intro-locking');
       }
     </script>
-  </head>
-  <body>
     <portfolio-app></portfolio-app>
 
     <noscript>

@@ -105,12 +105,12 @@
       *, *::before, *::after {
         box-sizing: border-box;
       }
-      html {
-        scrollbar-gutter: stable;
-      }
       html.intro-locking,
       html.intro-locking body {
         overflow-y: hidden;
+      }
+      html.intro-locking body {
+        padding-right: var(--intro-sbw, 0px);
       }
       body {
         margin: 0;
@@ -139,17 +139,19 @@
         animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
       }
     </style>
-    <script>
-      if (location.pathname === '/' || location.pathname === '') {
-        document.documentElement.classList.add('intro-locking');
-      }
-    </script>
-    <script type="module" crossorigin src="/assets/index-DRQUvH4-.js"></script>
+    <script type="module" crossorigin src="/assets/index-sdFc3WKL.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/lit-vendor-WhmF4EbZ.js">
     <link rel="modulepreload" crossorigin href="/assets/firebase-core-D-ISlqk-.js">
     <link rel="modulepreload" crossorigin href="/assets/firebase-db-iaxUPDMU.js">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body>
+    <script>
+      if (location.pathname === '/' || location.pathname === '') {
+        var sbw = window.innerWidth - document.documentElement.clientWidth;
+        if (sbw > 0) document.documentElement.style.setProperty('--intro-sbw', sbw + 'px');
+        document.documentElement.classList.add('intro-locking');
+      }
+    </script>
     <portfolio-app></portfolio-app>
 
     <noscript>
