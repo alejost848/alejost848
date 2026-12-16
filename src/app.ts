@@ -293,6 +293,7 @@ export class PortfolioApp extends LitElement {
     // Set intro-pending class on host during initial intro splash and lazy-load intro component
     if (this.showIntro) {
       this.classList.add('intro-pending');
+      document.documentElement.classList.add('intro-locking');
       import('./components/alejost-intro.js');
     }
 
@@ -717,6 +718,7 @@ export class PortfolioApp extends LitElement {
             @intro-complete="${() => {
               this.showIntro = false;
               this.classList.remove('intro-pending', 'intro-revealed');
+              document.documentElement.classList.remove('intro-locking');
             }}"
           ></alejost-intro>`
         : ''}

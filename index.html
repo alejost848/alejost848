@@ -105,6 +105,13 @@
       *, *::before, *::after {
         box-sizing: border-box;
       }
+      html {
+        scrollbar-gutter: stable;
+      }
+      html.intro-locking,
+      html.intro-locking body {
+        overflow-y: hidden;
+      }
       body {
         margin: 0;
         padding: 0;
@@ -132,6 +139,11 @@
         animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
       }
     </style>
+    <script>
+      if (location.pathname === '/' || location.pathname === '') {
+        document.documentElement.classList.add('intro-locking');
+      }
+    </script>
   </head>
   <body>
     <portfolio-app></portfolio-app>
